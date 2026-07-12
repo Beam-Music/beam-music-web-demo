@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
 const voices = [
@@ -63,10 +63,42 @@ const featureTiles = [
   ["Full drops", "Package the song, video, and share link together"],
 ];
 
+const audioSources: Record<string, Record<string, string>> = {
+  "Blank Space": {
+    "Taylor Swift": "/audio/blank-space-original.mp3",
+    "The Weeknd": "/audio/blank-space-weeknd-preview.wav",
+  },
+};
+
 export default function Home() {
   const [selectedVoice, setSelectedVoice] = useState(voices[0]);
   const [song, setSong] = useState(demoSongs[0]);
   const [isPlaying, setIsPlaying] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const audioSrc = audioSources[song]?.[selectedVoice.name] ?? null;
+  const audioStatus = audioSrc
+    ? "Real demo audio loaded"
+    : "Visual preview for this combo";
+
+  useEffect(() => {
+    setIsPlaying(false);
+  }, [audioSrc]);
+
+  useEffect(() => {
+    if (!audioSrc || !audioRef.current) {
+      return;
+    }
+
+    if (isPlaying) {
+      void audioRef.current.play().catch(() => setIsPlaying(false));
+    } else {
+      audioRef.current.pause();
+    }
+  }, [audioSrc, isPlaying]);
+
+  const togglePlayback = () => {
+    setIsPlaying((value) => !value);
+  };
 
   const bars = useMemo(
     () =>
@@ -100,7 +132,7 @@ export default function Home() {
               <button
                 className="primary-button"
                 type="button"
-                onClick={() => setIsPlaying((value) => !value)}
+                onClick={togglePlayback}
               >
                 {isPlaying ? "Pause preview" : "Play preview"}
               </button>
@@ -194,11 +226,18 @@ export default function Home() {
                 <p className="panel-kicker">Now beaming</p>
                 <h2>{song}</h2>
                 <p>with {selectedVoice.name}'s voice</p>
+                <p className="audio-status">{audioStatus}</p>
               </div>
+              <audio
+                ref={audioRef}
+                src={audioSrc ?? undefined}
+                preload="auto"
+                onEnded={() => setIsPlaying(false)}
+              />
               <button
                 className="play-button"
                 type="button"
-                onClick={() => setIsPlaying((value) => !value)}
+                onClick={togglePlayback}
                 aria-pressed={isPlaying}
               >
                 {isPlaying ? "Pause preview" : "Play preview"}

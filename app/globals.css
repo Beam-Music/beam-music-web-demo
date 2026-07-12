@@ -363,6 +363,12 @@ a {
   font-weight: 800;
 }
 
+.audio-status {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
 .waveform {
   display: grid;
   grid-template-columns: repeat(18, 1fr);
