@@ -318,19 +318,12 @@ export default function Home() {
 
       <section className="preview-band" id="preview">
         <div className="preview-layout">
-          <div className="phone-frame">
-            <div className="phone-screen">
-              <p className="panel-kicker">Cover preview</p>
-              <h2>{selectedVoice.name}</h2>
-              <p className="phone-song">{song || "Your song"}</p>
-              <div className="mini-album" style={{ "--voice": selectedVoice.color } as CSSProperties}>
-                <span />
-                <span />
-                <span />
-              </div>
-              <p>{selectedVoice.sample}</p>
-            </div>
-          </div>
+          <figure className="future-art">
+            <img
+              src="/future-ui-portal.png"
+              alt="A neon vinyl record transforming into a futuristic music video portal"
+            />
+          </figure>
           <div>
             <p className="eyebrow">Future UI</p>
             <h2>From a few covers today to anything tomorrow.</h2>
