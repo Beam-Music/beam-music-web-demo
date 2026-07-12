@@ -415,25 +415,25 @@ a {
 }
 
 .panic-banner {
-  position: absolute;
-  top: clamp(82px, 11vw, 122px);
+  position: fixed;
+  top: 50%;
   left: 50%;
-  z-index: 2;
-  width: min(92vw, 980px);
-  padding: 20px 24px;
-  border: 3px solid #1c1733;
-  border-radius: 16px;
+  z-index: 20;
+  width: min(94vw, 1100px);
+  padding: 24px 28px;
+  border: 5px solid #ffff00;
+  border-radius: 18px;
   background: #ff0000;
   color: #ffffff;
-  box-shadow: 10px 10px 0 #ffff00, 18px 18px 0 #1c1733;
-  text-shadow: 3px 3px 0 #1c1733;
-  font-size: clamp(1.8rem, 5.6vw, 5.2rem);
+  box-shadow: 0 0 0 6px #1c1733, 14px 14px 0 #ffff00, 24px 24px 0 #1c1733;
+  text-shadow: 4px 4px 0 #1c1733, -2px -2px 0 #1c1733;
+  font-size: clamp(2rem, 6.4vw, 5.8rem);
   font-weight: 950;
-  line-height: 0.95;
+  line-height: 0.92;
   text-align: center;
   text-transform: uppercase;
-  transform: translateX(-50%) rotate(-2deg) scale(0.2);
-  animation: panic-banner-pop 900ms cubic-bezier(0.2, 1.3, 0.25, 1) forwards;
+  transform: translate(-50%, -50%) rotate(-2deg) scale(0.2);
+  animation: panic-banner-pop 3400ms cubic-bezier(0.2, 1.3, 0.25, 1) forwards;
 }
 
 .panic-note {
@@ -488,10 +488,10 @@ a {
 }
 
 @keyframes panic-banner-pop {
-  0% { opacity: 0; transform: translateX(-50%) rotate(-8deg) scale(0.2); }
-  18% { opacity: 1; transform: translateX(-50%) rotate(4deg) scale(1.08); }
-  72% { opacity: 1; transform: translateX(-50%) rotate(-2deg) scale(1); }
-  100% { opacity: 0; transform: translateX(-50%) rotate(3deg) scale(0.94); }
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(0.2); }
+  10% { opacity: 1; transform: translate(-50%, -50%) rotate(4deg) scale(1.08); }
+  82% { opacity: 1; transform: translate(-50%, -50%) rotate(-2deg) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(3deg) scale(0.94); }
 }
 
 @keyframes panic-note-fly {
