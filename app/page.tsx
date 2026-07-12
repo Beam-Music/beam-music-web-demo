@@ -125,7 +125,7 @@ export default function Home() {
     window.setTimeout(() => setPanicActive(true), 20);
     panicTimerRef.current = window.setTimeout(() => {
       setPanicActive(false);
-    }, 3600);
+    }, 4200);
   };
 
   const togglePlayback = () => {
