@@ -157,7 +157,7 @@ export default function Home() {
         <div className="hero-glow hero-glow-one" />
         <div className="hero-glow hero-glow-two" />
         <div className="panic-overlay" aria-live="polite" aria-hidden={!panicActive}>
-          <div className="panic-banner">Studio intern panic</div>
+          <div className="panic-banner">Not Safe For Demo, Stick to Taylor Swift &amp; The Weekend</div>
           {panicNotes.map((note, index) => (
             <span
               className="panic-note"
