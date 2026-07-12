@@ -70,15 +70,26 @@ const audioSources: Record<string, Record<string, string>> = {
   },
 };
 
+const panicNotes = [
+  "Finding vocals...",
+  "Retuning the moon",
+  "Calling the producer",
+  "Teaching the beat feelings",
+  "Borrowing a tiny fog machine",
+  "Almost definitely rendering",
+];
+
 export default function Home() {
   const [selectedVoice, setSelectedVoice] = useState(voices[0]);
   const [song, setSong] = useState(demoSongs[0]);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [panicActive, setPanicActive] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const panicTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioSrc = audioSources[song]?.[selectedVoice.name] ?? null;
   const audioStatus = audioSrc
     ? "Real demo audio loaded"
-    : "Visual preview for this combo";
+    : "Studio intern panic button ready";
 
   useEffect(() => {
     setIsPlaying(false);
@@ -96,7 +107,34 @@ export default function Home() {
     }
   }, [audioSrc, isPlaying]);
 
+  useEffect(() => {
+    return () => {
+      if (panicTimerRef.current) {
+        clearTimeout(panicTimerRef.current);
+      }
+    };
+  }, []);
+
+  const triggerPanic = () => {
+    if (panicTimerRef.current) {
+      clearTimeout(panicTimerRef.current);
+    }
+
+    setIsPlaying(false);
+    setPanicActive(false);
+    window.setTimeout(() => setPanicActive(true), 20);
+    panicTimerRef.current = window.setTimeout(() => {
+      setPanicActive(false);
+    }, 3600);
+  };
+
   const togglePlayback = () => {
+    if (!audioSrc) {
+      triggerPanic();
+      return;
+    }
+
+    setPanicActive(false);
     setIsPlaying((value) => !value);
   };
 
@@ -110,10 +148,26 @@ export default function Home() {
   );
 
   return (
-    <main className="min-h-screen overflow-hidden bg-[#fff8ef] text-[#1c1733]">
+    <main
+      className={`min-h-screen overflow-hidden bg-[#fff8ef] text-[#1c1733] ${
+        panicActive ? "panic-mode" : ""
+      }`}
+    >
       <section className="hero-shell">
         <div className="hero-glow hero-glow-one" />
         <div className="hero-glow hero-glow-two" />
+        <div className="panic-overlay" aria-live="polite" aria-hidden={!panicActive}>
+          <div className="panic-banner">Studio intern panic</div>
+          {panicNotes.map((note, index) => (
+            <span
+              className="panic-note"
+              key={note}
+              style={{ "--note": index } as CSSProperties}
+            >
+              {note}
+            </span>
+          ))}
+        </div>
         <nav className="topbar" aria-label="Main navigation">
           <a className="brand" href="#top" aria-label="Beam Music home">
             <span className="brand-mark">BM</span>
@@ -211,7 +265,10 @@ export default function Home() {
             </section>
           </div>
 
-          <section className="stage-card" aria-label="Beam Music player demo">
+          <section
+            className={`stage-card ${panicActive ? "stage-card-panic" : ""}`}
+            aria-label="Beam Music player demo"
+          >
             <div className="record-wrap" style={{ "--voice": selectedVoice.color } as CSSProperties}>
               <div className="record">
                 <div className="record-label">
