@@ -57,10 +57,10 @@ const demoSongs = [
 ];
 
 const featureTiles = [
-  ["Duet mode", "Split verses between two voices"],
-  ["Mood shift", "Make it dreamy, rowdy, or acoustic"],
-  ["Instant cover art", "Generate a visual for every remix"],
-  ["Share room", "Let friends vote on the wildest version"],
+  ["Any song", "Bring in a track from anywhere"],
+  ["Any voice", "Pick a model, clone, or collaboration"],
+  ["New videos", "Generate music videos that do not exist yet"],
+  ["Full drops", "Package the song, video, and share link together"],
 ];
 
 export default function Home() {
@@ -237,11 +237,12 @@ export default function Home() {
           </div>
           <div>
             <p className="eyebrow">Future UI</p>
-            <h2>Show the dream, even while the demo stays simple.</h2>
+            <h2>From a few covers today to anything tomorrow.</h2>
             <p className="preview-copy">
-              The page exposes the hackathon story clearly: today it is a shiny
-              front-end demo, tomorrow it can connect generation, voice safety,
-              queueing, sharing, and remix history.
+              Today we have a few songs and voices working so people can feel
+              the magic fast. The next version lets you pull in any song, beam
+              it through any voice, and create music videos that do not exist
+              yet.
             </p>
             <div className="feature-grid">
               {featureTiles.map(([title, copy]) => (
