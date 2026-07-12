@@ -84,6 +84,7 @@ export default function Home() {
   const [song, setSong] = useState(demoSongs[0]);
   const [isPlaying, setIsPlaying] = useState(false);
   const [panicActive, setPanicActive] = useState(false);
+  const [panicRun, setPanicRun] = useState(0);
   const audioRef = useRef<HTMLAudioElement>(null);
   const panicTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const audioSrc = audioSources[song]?.[selectedVoice.name] ?? null;
@@ -121,11 +122,11 @@ export default function Home() {
     }
 
     setIsPlaying(false);
-    setPanicActive(false);
-    window.setTimeout(() => setPanicActive(true), 20);
+    setPanicRun((value) => value + 1);
+    setPanicActive(true);
     panicTimerRef.current = window.setTimeout(() => {
       setPanicActive(false);
-    }, 4200);
+    }, 6200);
   };
 
   const togglePlayback = () => {
@@ -156,7 +157,12 @@ export default function Home() {
       <section className="hero-shell">
         <div className="hero-glow hero-glow-one" />
         <div className="hero-glow hero-glow-two" />
-        <div className="panic-overlay" aria-live="polite" aria-hidden={!panicActive}>
+        <div
+          className="panic-overlay"
+          key={panicRun}
+          aria-live="polite"
+          aria-hidden={!panicActive}
+        >
           <div className="panic-banner">Not Safe For Demo, Stick to Taylor Swift &amp; The Weekend</div>
           {panicNotes.map((note, index) => (
             <span
