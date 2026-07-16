@@ -1,12 +1,12 @@
-# vinext-starter
+# Beam Music Web Demo
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+A vinext voice studio that searches the Deezer catalog, plays 30-second source
+previews, and sends short conversions to Beam SVC.
 
 ## Prerequisites
 
 - Node.js `>=22.13.0`
+- A Beam SVC checkout with its RVC models installed
 
 ## Quick Start
 
@@ -16,9 +16,43 @@ npm run dev
 npm run build
 ```
 
-This starter does not use `wrangler.jsonc`.
+## Local Beam SVC
 
-## Included Shape
+The site proxies `/api/beam/*` to `http://127.0.0.1:8081` by default. Start the
+local service before opening the voice studio:
+
+```bash
+cd "$HOME/Desktop/Code/beamMusic/beam-svc-server"
+BEAM_RVC_DEVICE=cpu \
+BEAM_RVC_IS_HALF=false \
+BEAM_REQUIRE_GPU=false \
+.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8081
+```
+
+CPU mode disables the RVC index for page requests because the local FAISS path
+is unstable on macOS. GPU-backed services keep each model's configured index.
+
+Set the Worker `BEAM_SVC_URL` binding when the service runs at another address.
+A hosted Sites deployment cannot reach a service running on the developer's
+loopback interface, so production requires a network-reachable SVC endpoint.
+
+## Music Search
+
+The site uses the public Deezer API for mainstream track search and 30-second
+MP3 previews. The Worker keeps the provider behind same-origin routes:
+
+- `GET /api/music/search?q=<song-or-artist>&limit=8`
+- `GET /api/music/tracks/:trackId/stream`
+
+Only validated numeric Deezer track IDs are accepted by the stream proxy. Each
+request resolves a fresh signed preview URL without exposing it to the browser.
+The browser uses that preview for the source player and uploads its audio bytes
+to the local Beam SVC conversion endpoint. Oversized audio is rejected before
+conversion.
+
+This project does not use `wrangler.jsonc`.
+
+## Project Structure
 
 - edit site code under `app/`
 - `.openai/hosting.json` declares optional Sites D1 and R2 bindings
@@ -89,7 +123,7 @@ actions tied to the current ChatGPT user. Leave public content anonymous.
 
 - `npm run dev`: start local development
 - `npm run build`: verify the vinext build output
-- `npm test`: build the starter and verify its rendered loading skeleton
+- `npm test`: build the app and verify the rendered studio and API proxies
 - `npm run db:generate`: generate Drizzle migrations after schema changes
 
 ## Learn More
