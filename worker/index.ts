@@ -43,6 +43,7 @@ type DeezerTrack = {
   readable?: unknown;
   preview?: unknown;
   artist?: { name?: unknown } | null;
+  contributors?: Array<{ name?: unknown }> | null;
   album?: { cover_medium?: unknown } | null;
 };
 
@@ -107,6 +108,34 @@ function validSingleByteRange(value: string): boolean {
 
 function deezerErrorResponse(payload: DeezerPayload): boolean {
   return payload.error !== undefined && payload.error !== null;
+}
+
+function artistCredit(track: DeezerTrack): string | null {
+  const contributors = Array.isArray(track.contributors) ? track.contributors : [];
+  const names = [track.artist?.name, ...contributors.map((artist) => artist?.name)]
+    .filter((name): name is string => typeof name === "string" && name.trim().length > 0)
+    .map((name) => name.trim());
+  const uniqueNames = [...new Set(names)];
+  return uniqueNames.length > 0 ? uniqueNames.join(" & ") : null;
+}
+
+async function enrichArtistCredits<T extends { id: string; artistName: string }>(
+  tracks: T[],
+  signal: AbortSignal,
+): Promise<T[]> {
+  return Promise.all(tracks.map(async (track) => {
+    try {
+      const response = await fetch(`${DEEZER_API_URL}/track/${track.id}`, {
+        headers: { accept: "application/json" },
+        signal,
+      });
+      if (!response.ok) return track;
+      const details = await response.json() as DeezerTrack & DeezerPayload;
+      return { ...track, artistName: artistCredit(details) ?? track.artistName } as T;
+    } catch {
+      return track;
+    }
+  }));
 }
 
 function previewTooLargeResponse(): Response {
@@ -208,7 +237,7 @@ async function searchDeezer(request: Request, url: URL): Promise<Response> {
     }
 
     const sourceTracks = Array.isArray(payload.data) ? payload.data as DeezerTrack[] : [];
-    const tracks = sourceTracks.flatMap((track) => {
+    const basicTracks = sourceTracks.flatMap((track) => {
       const id = deezerTrackId(track.id);
       const previewUrl = allowedDeezerUrl(track.preview, "preview");
       if (
@@ -236,6 +265,7 @@ async function searchDeezer(request: Request, url: URL): Promise<Response> {
         audioUrl: `/api/music/tracks/${id}/stream`,
       }];
     });
+    const tracks = await enrichArtistCredits(basicTracks, request.signal);
 
     return Response.json(
       {

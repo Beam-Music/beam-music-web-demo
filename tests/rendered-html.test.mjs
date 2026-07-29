@@ -70,11 +70,18 @@ test("server-renders the Beam Music voice studio", async () => {
 });
 
 test("searches playable Deezer tracks through the site origin", async () => {
-  let requestedUrl = "";
+  const requestedUrls = [];
 
   await withMockBeamFetch(
     async (input) => {
-      requestedUrl = String(input);
+      const requestedUrl = String(input);
+      requestedUrls.push(requestedUrl);
+      if (requestedUrl === "https://api.deezer.com/track/737967292") {
+        return Response.json({
+          artist: { name: "Taylor Swift" },
+          contributors: [{ name: "Taylor Swift" }, { name: "Bon Iver" }],
+        });
+      }
       return Response.json({
         data: [
           {
@@ -132,16 +139,16 @@ test("searches playable Deezer tracks through the site origin", async () => {
       );
 
       assert.equal(response.status, 200);
-      assert.equal(
-        requestedUrl,
+      assert.deepEqual(requestedUrls, [
         "https://api.deezer.com/search?q=cruel+summer&limit=8",
-      );
+        "https://api.deezer.com/track/737967292",
+      ]);
       assert.deepEqual(await response.json(), {
         tracks: [
           {
             id: "737967292",
             title: "Cruel Summer",
-            artistName: "Taylor Swift",
+            artistName: "Taylor Swift & Bon Iver",
             duration: 178,
             genre: null,
             artworkUrl: "https://cdn-images.dzcdn.net/images/cover/cruel-summer.jpg",
