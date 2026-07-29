@@ -116,13 +116,6 @@ const preferredVoiceOrder = [
   "lil_wayne",
 ];
 
-const featureTiles = [
-  ["Local models", "Every ready voice comes straight from Beam SVC"],
-  ["Fast previews", "Render a focused 15-second result from each source"],
-  ["Search tracks", "Find a playable 30-second source from the Deezer catalog"],
-  ["Live progress", "Follow each separation, voice, mix, and encode stage"],
-];
-
 function formatDuration(seconds: number | null): string {
   if (!seconds || !Number.isFinite(seconds)) {
     return "--:--";
@@ -1181,36 +1174,6 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="preview-band" id="preview">
-        <div className="preview-layout">
-          <figure className="future-art">
-            <Image
-              src="/future-ui-portal.png"
-              alt="A neon vinyl record transforming into a futuristic music video portal"
-              width={1024}
-              height={1536}
-              unoptimized
-            />
-          </figure>
-          <div>
-            <p className="eyebrow">From local to limitless</p>
-            <h2>A real voice pipeline today, a full studio tomorrow.</h2>
-            <p className="preview-copy">
-              Beam now reads live models, renders short previews, and plays the
-              result in one flow. The same pipeline can grow into full tracks,
-              saved versions, and generated music videos.
-            </p>
-            <div className="feature-grid">
-              {featureTiles.map(([title, copy]) => (
-                <article key={title}>
-                  <h3>{title}</h3>
-                  <p>{copy}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }
