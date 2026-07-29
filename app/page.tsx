@@ -418,6 +418,17 @@ export default function Home() {
     }
   };
 
+  const chooseDuetVoice = (voiceId: string) => {
+    if (isConverting || voiceId === selectedVoiceId || voiceId === duetVoiceId) {
+      return;
+    }
+
+    cancelActiveConversion();
+    releaseResult();
+    setConversion(initialConversion);
+    setDuetVoiceId(voiceId);
+  };
+
   const loadTracks = async (query: string, offset: number, append: boolean) => {
     if (isSearching || isConverting) {
       return;
@@ -1025,7 +1036,7 @@ export default function Home() {
                         : voiceLoadError
                           ? "Connection needed"
                           : duetMode
-                            ? "Vocal A uses a card below · Vocal B uses the selector"
+                            ? "Choose a target voice for each detected vocal"
                             : `${voices.length} models from Beam SVC`}
                     </p>
                   </div>
@@ -1036,24 +1047,7 @@ export default function Home() {
                   {duetMode ? (
                     <>
                     <strong>Duet detected</strong>
-                    <label className="duet-voice-select">
-                      <span>Vocal B target</span>
-                      <select
-                        value={duetVoiceId ?? ""}
-                        disabled={isConverting}
-                        onChange={(event) => {
-                          cancelActiveConversion();
-                          releaseResult();
-                          setConversion(initialConversion);
-                          setDuetVoiceId(event.target.value);
-                        }}
-                      >
-                        {voices.filter((voice) => voice.voiceId !== selectedVoiceId).map((voice) => (
-                          <option key={voice.voiceId} value={voice.voiceId}>{voice.name}</option>
-                        ))}
-                      </select>
-                    </label>
-                    <p>Select Vocal A from the cards below. Beam will map both selected voices to the detected vocal parts.</p>
+                    <p>Select a target voice independently for Vocal A and Vocal B.</p>
                     </>
                   ) : selectedTrack ? <p>Single vocal track detected. Select one target voice.</p> : <p>Select a track to detect its vocal parts automatically.</p>}
                 </div>
@@ -1071,6 +1065,45 @@ export default function Home() {
                     >
                       Retry
                     </button>
+                  </div>
+                ) : duetMode ? (
+                  <div className="voice-lanes" aria-label="Choose duet voices">
+                    <section className="voice-lane">
+                      <h4>Vocal A</h4>
+                      <div className="voice-list">
+                        {voices.map((voice, index) => {
+                          const color = voiceColor(voice, index);
+                          return <button
+                            key={voice.voiceId}
+                            type="button"
+                            className={voice.voiceId === selectedVoiceId ? "voice-option selected" : "voice-option"}
+                            onClick={() => chooseVoice(voice.voiceId)}
+                            disabled={isConverting}
+                            style={{ "--voice": color } as CSSProperties}
+                            aria-pressed={voice.voiceId === selectedVoiceId}
+                          ><span className="voice-swatch" /><span><strong>{voice.name}</strong><small>{voice.qualityWarning ? "Rap-focused model" : voiceTag(voice)}</small></span></button>;
+                        })}
+                      </div>
+                    </section>
+                    <section className="voice-lane">
+                      <h4>Vocal B</h4>
+                      <div className="voice-list">
+                        {voices.map((voice, index) => {
+                          const color = voiceColor(voice, index);
+                          const unavailable = voice.voiceId === selectedVoiceId;
+                          return <button
+                            key={voice.voiceId}
+                            type="button"
+                            className={voice.voiceId === duetVoiceId ? "voice-option selected" : "voice-option"}
+                            onClick={() => chooseDuetVoice(voice.voiceId)}
+                            disabled={isConverting || unavailable}
+                            style={{ "--voice": color } as CSSProperties}
+                            aria-pressed={voice.voiceId === duetVoiceId}
+                            aria-label={unavailable ? `${voice.name} is assigned to Vocal A` : voice.name}
+                          ><span className="voice-swatch" /><span><strong>{voice.name}</strong><small>{unavailable ? "Selected for Vocal A" : voice.qualityWarning ? "Rap-focused model" : voiceTag(voice)}</small></span></button>;
+                        })}
+                      </div>
+                    </section>
                   </div>
                 ) : (
                   <div className="voice-list">
