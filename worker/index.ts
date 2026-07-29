@@ -19,7 +19,7 @@ const DEFAULT_BEAM_SVC_URL = "http://127.0.0.1:8081";
 const MAX_BEAM_REQUEST_BYTES = 26 * 1024 * 1024;
 const DEEZER_API_URL = "https://api.deezer.com";
 const MAX_DEEZER_PREVIEW_BYTES = 2 * 1024 * 1024;
-const MAX_MUSIC_SEARCH_LIMIT = 12;
+const MAX_MUSIC_SEARCH_LIMIT = 25;
 const deezerTrackIdPattern = /^[1-9]\d{0,15}$/;
 const beamResponseHeaders = [
   "content-disposition",
@@ -176,9 +176,16 @@ async function searchDeezer(request: Request, url: URL): Promise<Response> {
     MAX_MUSIC_SEARCH_LIMIT,
     Math.max(1, Number.isFinite(requestedLimit) ? Math.floor(requestedLimit) : 8),
   );
+  const requestedOffset = Number(url.searchParams.get("offset") ?? 0);
+  const offset = Number.isSafeInteger(requestedOffset) && requestedOffset >= 0
+    ? requestedOffset
+    : 0;
   const upstreamUrl = new URL(`${DEEZER_API_URL}/search`);
   upstreamUrl.searchParams.set("q", query);
   upstreamUrl.searchParams.set("limit", String(limit));
+  if (offset > 0) {
+    upstreamUrl.searchParams.set("index", String(offset));
+  }
 
   try {
     const response = await fetch(upstreamUrl, {
@@ -231,7 +238,13 @@ async function searchDeezer(request: Request, url: URL): Promise<Response> {
     });
 
     return Response.json(
-      { tracks, totalCount: tracks.length, provider: "Deezer" },
+      {
+        tracks,
+        totalCount: tracks.length,
+        provider: "Deezer",
+        hasMore: sourceTracks.length === limit,
+        nextOffset: offset + limit,
+      },
       { headers: { "cache-control": "no-store" } },
     );
   } catch (error) {

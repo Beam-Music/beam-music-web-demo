@@ -150,6 +150,8 @@ test("searches playable Deezer tracks through the site origin", async () => {
         ],
         totalCount: 1,
         provider: "Deezer",
+        hasMore: false,
+        nextOffset: 8,
       });
     },
   );

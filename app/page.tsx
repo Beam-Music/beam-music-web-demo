@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, FormEvent } from "react";
+import type { CSSProperties, FormEvent, UIEvent } from "react";
 import Image from "next/image";
 
 type VoiceInfo = {
@@ -82,6 +82,7 @@ const maxSourceBytes = 25 * 1024 * 1024;
 const previewDuration = 15;
 const pollIntervalMs = 1200;
 const maxPollAttempts = 300;
+const searchPageSize = 25;
 
 const voiceColors = [
   "#ff4f9a",
@@ -256,6 +257,8 @@ export default function Home() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [hasSearched, setHasSearched] = useState(false);
+  const [hasMoreSearchResults, setHasMoreSearchResults] = useState(false);
+  const [nextSearchOffset, setNextSearchOffset] = useState(0);
   const [sourceGender, setSourceGender] = useState<SourceGender>("unknown");
   const [conversion, setConversion] =
     useState<ConversionState>(initialConversion);
@@ -412,24 +415,22 @@ export default function Home() {
     }
   };
 
-  const searchTracks = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-
-    const query = searchQuery.trim();
-    if (!query || isSearching || isConverting) {
+  const loadTracks = async (query: string, offset: number, append: boolean) => {
+    if (isSearching || isConverting) {
       return;
     }
 
-    searchAbortRef.current?.abort();
+    if (!append) {
+      searchAbortRef.current?.abort();
+    }
     const controller = new AbortController();
     searchAbortRef.current = controller;
     setIsSearching(true);
     setSearchError(null);
-    setHasSearched(true);
 
     try {
       const response = await fetch(
-        `/api/music/search?q=${encodeURIComponent(query)}&limit=8`,
+        `/api/music/search?q=${encodeURIComponent(query)}&limit=${searchPageSize}&offset=${offset}`,
         { cache: "no-store", signal: controller.signal },
       );
 
@@ -439,7 +440,11 @@ export default function Home() {
         );
       }
 
-      const payload = (await response.json()) as { tracks?: unknown };
+      const payload = (await response.json()) as {
+        tracks?: unknown;
+        hasMore?: unknown;
+        nextOffset?: unknown;
+      };
       const tracks = Array.isArray(payload.tracks)
         ? payload.tracks.filter(
             (track): track is MusicTrack =>
@@ -452,10 +457,22 @@ export default function Home() {
           )
         : [];
 
-      setSearchResults(tracks);
+      setSearchResults((current) => append
+        ? [...current, ...tracks.filter((track) => !current.some((item) => item.id === track.id))]
+        : tracks,
+      );
+      setHasMoreSearchResults(payload.hasMore === true);
+      setNextSearchOffset(
+        typeof payload.nextOffset === "number" && Number.isSafeInteger(payload.nextOffset)
+          ? payload.nextOffset
+          : offset + searchPageSize,
+      );
     } catch (error) {
       if (!controller.signal.aborted) {
-        setSearchResults([]);
+        if (!append) {
+          setSearchResults([]);
+          setHasMoreSearchResults(false);
+        }
         setSearchError(
           error instanceof Error
             ? error.message
@@ -469,6 +486,36 @@ export default function Home() {
       if (searchAbortRef.current === controller) {
         searchAbortRef.current = null;
       }
+    }
+  };
+
+  const searchTracks = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const query = searchQuery.trim();
+    if (!query || isSearching || isConverting) {
+      return;
+    }
+
+    setHasSearched(true);
+    setSearchResults([]);
+    setHasMoreSearchResults(false);
+    setNextSearchOffset(0);
+    void loadTracks(query, 0, false);
+  };
+
+  const loadMoreTracks = () => {
+    const query = searchQuery.trim();
+    if (!query || !hasMoreSearchResults || isSearching || isConverting) {
+      return;
+    }
+    void loadTracks(query, nextSearchOffset, true);
+  };
+
+  const handleTrackResultsScroll = (event: UIEvent<HTMLDivElement>) => {
+    const { scrollHeight, scrollTop, clientHeight } = event.currentTarget;
+    if (scrollHeight - scrollTop - clientHeight < 40) {
+      loadMoreTracks();
     }
   };
 
@@ -850,17 +897,11 @@ export default function Home() {
                   aria-label="Track search results"
                   aria-busy={isSearching}
                   aria-live="polite"
+                  onScroll={handleTrackResultsScroll}
                 >
-                  {isSearching ? (
-                    <p className="track-search-status" role="status">
-                      Searching Deezer...
-                    </p>
-                  ) : searchError ? (
-                    <p className="track-search-status track-search-error" role="alert">
-                      {searchError}
-                    </p>
-                  ) : searchResults.length > 0 ? (
-                    searchResults.map((track) => (
+                  {searchResults.length > 0 ? (
+                    <>
+                    {searchResults.map((track) => (
                       <button
                         key={track.id}
                         type="button"
@@ -875,27 +916,29 @@ export default function Home() {
                       >
                         <span className="track-artwork" aria-hidden="true">
                           {track.artworkUrl ? (
-                            <Image
-                              src={track.artworkUrl}
-                              alt=""
-                              width={48}
-                              height={48}
-                              unoptimized
-                            />
+                            <Image src={track.artworkUrl} alt="" width={48} height={48} unoptimized />
                           ) : (
                             <span>BM</span>
                           )}
                         </span>
                         <span className="track-copy">
                           <strong>{track.title}</strong>
-                          <small>
-                            {track.artistName}
-                            {track.genre ? ` · ${track.genre}` : ""}
-                          </small>
+                          <small>{track.artistName}{track.genre ? ` · ${track.genre}` : ""}</small>
                         </span>
                         <time>{formatDuration(track.duration)}</time>
                       </button>
-                    ))
+                    ))}
+                    {isSearching ? <p className="track-loading-more" role="status">Loading more tracks...</p> : null}
+                    {!hasMoreSearchResults && !isSearching ? <p className="track-end">All available tracks are shown.</p> : null}
+                    </>
+                  ) : isSearching ? (
+                    <p className="track-search-status" role="status">
+                      Searching Deezer...
+                    </p>
+                  ) : searchError ? (
+                    <p className="track-search-status track-search-error" role="alert">
+                      {searchError}
+                    </p>
                   ) : hasSearched ? (
                     <p className="track-search-status">No playable tracks found.</p>
                   ) : (

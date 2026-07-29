@@ -793,6 +793,16 @@ a:focus-visible {
   color: #b91c1c;
 }
 
+.track-loading-more,
+.track-end {
+  margin: 4px 0 0;
+  padding: 8px;
+  color: rgba(28, 23, 51, 0.62);
+  font-size: 0.72rem;
+  font-weight: 850;
+  text-align: center;
+}
+
 .track-option {
   display: grid;
   grid-template-columns: 42px minmax(0, 1fr) auto;
