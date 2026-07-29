@@ -64,6 +64,7 @@ type ResultKind = "single" | "duet" | null;
 
 type VocalCandidate = {
   trackId?: string;
+  label?: string;
   requiresManualSegmentation?: boolean;
 };
 
@@ -275,8 +276,13 @@ export default function Home() {
   const analysisCandidates = Array.isArray(vocalAnalysis?.candidates)
     ? vocalAnalysis.candidates.filter((candidate) => typeof candidate.trackId === "string")
     : [];
-  const hasDuetCredits = Boolean(selectedTrack?.artistName.includes(" & "));
-  const duetMode = hasDuetCredits || analysisCandidates.length >= 2;
+  const creditedArtists = selectedTrack?.artistName
+    .split(" & ")
+    .map((name) => name.trim())
+    .filter(Boolean) ?? [];
+  const duetMode = analysisCandidates.length >= 2;
+  const vocalALabel = creditedArtists[0] ?? analysisCandidates[0]?.label ?? "Vocal A";
+  const vocalBLabel = creditedArtists[1] ?? analysisCandidates[1]?.label ?? "Vocal B";
   const selectedVoiceIndex = selectedVoice
     ? voices.findIndex((voice) => voice.voiceId === selectedVoice.voiceId)
     : 0;
@@ -1046,8 +1052,8 @@ export default function Home() {
                   {isAnalyzingVocals ? <p>Analyzing vocal parts...</p> : null}
                   {duetMode ? (
                     <>
-                    <strong>Duet detected</strong>
-                    <p>Select a target voice independently for Vocal A and Vocal B.</p>
+                      <strong>Duet detected: {vocalALabel} &amp; {vocalBLabel}</strong>
+                      <p>Select a target voice independently for each credited singer.</p>
                     </>
                   ) : selectedTrack ? <p>Single vocal track detected. Select one target voice.</p> : <p>Select a track to detect its vocal parts automatically.</p>}
                 </div>
@@ -1069,7 +1075,7 @@ export default function Home() {
                 ) : duetMode ? (
                   <div className="voice-lanes" aria-label="Choose duet voices">
                     <section className="voice-lane">
-                      <h4>Vocal A</h4>
+                      <h4>{vocalALabel}</h4>
                       <div className="voice-list">
                         {voices.map((voice, index) => {
                           const color = voiceColor(voice, index);
@@ -1086,7 +1092,7 @@ export default function Home() {
                       </div>
                     </section>
                     <section className="voice-lane">
-                      <h4>Vocal B</h4>
+                      <h4>{vocalBLabel}</h4>
                       <div className="voice-list">
                         {voices.map((voice, index) => {
                           const color = voiceColor(voice, index);
