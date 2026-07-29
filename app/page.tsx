@@ -241,7 +241,8 @@ export default function Home() {
   const [voices, setVoices] = useState<VoiceInfo[]>([]);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string | null>(null);
   const [duetVoiceId, setDuetVoiceId] = useState<string | null>(null);
-  const [duetMode, setDuetMode] = useState(false);
+  const [vocalAnalysis, setVocalAnalysis] = useState<VocalAnalysis | null>(null);
+  const [isAnalyzingVocals, setIsAnalyzingVocals] = useState(false);
   const [voiceLoadError, setVoiceLoadError] = useState<string | null>(null);
   const [isLoadingVoices, setIsLoadingVoices] = useState(true);
   const [voiceReloadKey, setVoiceReloadKey] = useState(0);
@@ -265,11 +266,17 @@ export default function Home() {
   const resultUrlRef = useRef<string | null>(null);
   const conversionAbortRef = useRef<AbortController | null>(null);
   const searchAbortRef = useRef<AbortController | null>(null);
+  const vocalAnalysisAbortRef = useRef<AbortController | null>(null);
 
   const selectedVoice =
     voices.find((voice) => voice.voiceId === selectedVoiceId) ?? null;
   const duetVoice =
     voices.find((voice) => voice.voiceId === duetVoiceId) ?? null;
+  const analysisCandidates = Array.isArray(vocalAnalysis?.candidates)
+    ? vocalAnalysis.candidates.filter((candidate) => typeof candidate.trackId === "string")
+    : [];
+  const hasDuetCredits = Boolean(selectedTrack?.artistName.includes(" & "));
+  const duetMode = hasDuetCredits || analysisCandidates.length >= 2;
   const selectedVoiceIndex = selectedVoice
     ? voices.findIndex((voice) => voice.voiceId === selectedVoice.voiceId)
     : 0;
@@ -388,6 +395,7 @@ export default function Home() {
     return () => {
       conversionAbortRef.current?.abort();
       searchAbortRef.current?.abort();
+      vocalAnalysisAbortRef.current?.abort();
       if (resultUrlRef.current) {
         URL.revokeObjectURL(resultUrlRef.current);
       }
@@ -514,6 +522,51 @@ export default function Home() {
     }
   };
 
+  const analyzeVocalParts = async (track: MusicTrack) => {
+    vocalAnalysisAbortRef.current?.abort();
+    const controller = new AbortController();
+    vocalAnalysisAbortRef.current = controller;
+    setIsAnalyzingVocals(true);
+    setVocalAnalysis(null);
+
+    try {
+      const sourceResponse = await fetch(track.audioUrl, {
+        cache: "no-store",
+        signal: controller.signal,
+      });
+      if (!sourceResponse.ok) {
+        throw new Error("Could not read the selected track");
+      }
+      const audioBlob = await sourceResponse.blob();
+      if (audioBlob.size === 0 || audioBlob.size > maxSourceBytes) {
+        throw new Error("The selected track cannot be analyzed.");
+      }
+      const formData = new FormData();
+      formData.append("source_audio", audioBlob, audioFilename(track));
+      const response = await fetch("/api/beam/duet-analysis", {
+        method: "POST",
+        body: formData,
+        signal: controller.signal,
+      });
+      if (!response.ok) {
+        throw new Error("Vocal analysis is unavailable.");
+      }
+      const analysis = (await response.json()) as VocalAnalysis;
+      setVocalAnalysis(analysis);
+    } catch {
+      if (!controller.signal.aborted) {
+        setVocalAnalysis(null);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setIsAnalyzingVocals(false);
+      }
+      if (vocalAnalysisAbortRef.current === controller) {
+        vocalAnalysisAbortRef.current = null;
+      }
+    }
+  };
+
   const chooseTrack = (track: MusicTrack) => {
     if (isConverting || track.id === selectedTrack?.id) {
       return;
@@ -524,6 +577,7 @@ export default function Home() {
     setSelectedTrack(track);
     setSourceGender("unknown");
     setConversion(initialConversion);
+    void analyzeVocalParts(track);
   };
 
   const startConversion = async () => {
@@ -531,7 +585,12 @@ export default function Home() {
       !selectedVoice ||
       !selectedTrack ||
       isConverting ||
-      (duetMode && (!duetVoice || duetVoice.voiceId === selectedVoice.voiceId))
+      isAnalyzingVocals ||
+      (duetMode && (
+        !duetVoice ||
+        duetVoice.voiceId === selectedVoice.voiceId ||
+        analysisCandidates.length === 0
+      ))
     ) {
       return;
     }
@@ -586,21 +645,10 @@ export default function Home() {
       }
 
       if (duetMode && duetVoice) {
-        setConversion({ phase: "processing", progress: 18, stage: "Finding vocal parts" });
-        const analysisForm = new FormData();
-        analysisForm.append("source_audio", audioBlob, filename);
-        const analysisResponse = await fetch("/api/beam/duet-analysis", {
-          method: "POST", body: analysisForm, signal: controller.signal,
-        });
-        if (!analysisResponse.ok) {
-          throw new Error(await responseMessage(analysisResponse, "Could not analyze vocal parts"));
-        }
-
-        const analysis = (await analysisResponse.json()) as VocalAnalysis;
-        const candidates = Array.isArray(analysis.candidates)
-          ? analysis.candidates.filter((candidate) => typeof candidate.trackId === "string")
-          : [];
-        const duration = Number(analysis.durationSeconds);
+        setConversion({ phase: "processing", progress: 18, stage: "Preparing vocal parts" });
+        const analysis = vocalAnalysis;
+        const candidates = analysisCandidates;
+        const duration = Number(analysis?.durationSeconds);
         if (!Number.isFinite(duration) || duration <= 0 || candidates.length === 0) {
           throw new Error("The vocal analysis did not return usable parts.");
         }
@@ -839,7 +887,7 @@ export default function Home() {
                 className="primary-button"
                 type="button"
                 onClick={handlePrimaryAction}
-                disabled={!selectedVoice || !selectedTrack || isConverting || (duetMode && !duetVoice)}
+                disabled={!selectedVoice || !selectedTrack || isConverting || isAnalyzingVocals || (duetMode && (!duetVoice || analysisCandidates.length === 0))}
                 aria-busy={isConverting}
               >
                 {actionLabel}
@@ -970,35 +1018,26 @@ export default function Home() {
                 <div className="panel-header compact-header">
                   <span>2</span>
                   <div>
-                    <h3>Choose a voice</h3>
+                    <h3>{duetMode ? "Choose two voices" : "Choose a voice"}</h3>
                     <p>
                       {isLoadingVoices
                         ? "Reading local models"
                         : voiceLoadError
                           ? "Connection needed"
-                          : `${voices.length} models from Beam SVC`}
+                          : duetMode
+                            ? "Vocal A uses a card below · Vocal B uses the selector"
+                            : `${voices.length} models from Beam SVC`}
                     </p>
                   </div>
                 </div>
 
                 <div className="duet-mode">
-                  <label className="duet-mode-toggle">
-                    <input
-                      type="checkbox"
-                      checked={duetMode}
-                      disabled={isConverting || voices.length < 2}
-                      onChange={(event) => {
-                        cancelActiveConversion();
-                        releaseResult();
-                        setConversion(initialConversion);
-                        setDuetMode(event.target.checked);
-                      }}
-                    />
-                    <span>Duet mode</span>
-                  </label>
+                  {isAnalyzingVocals ? <p>Analyzing vocal parts...</p> : null}
                   {duetMode ? (
+                    <>
+                    <strong>Duet detected</strong>
                     <label className="duet-voice-select">
-                      <span>Second voice</span>
+                      <span>Vocal B target</span>
                       <select
                         value={duetVoiceId ?? ""}
                         disabled={isConverting}
@@ -1014,8 +1053,9 @@ export default function Home() {
                         ))}
                       </select>
                     </label>
-                  ) : null}
-                  {duetMode ? <p>Beam analyzes the source, assigns two vocal parts, and mixes both selected voices.</p> : null}
+                    <p>Select Vocal A from the cards below. Beam will map both selected voices to the detected vocal parts.</p>
+                    </>
+                  ) : selectedTrack ? <p>Single vocal track detected. Select one target voice.</p> : <p>Select a track to detect its vocal parts automatically.</p>}
                 </div>
 
                 {isLoadingVoices ? (
@@ -1118,7 +1158,7 @@ export default function Home() {
                 className="play-button"
                 type="button"
                 onClick={handlePrimaryAction}
-                disabled={!selectedVoice || !selectedTrack || isConverting || (duetMode && !duetVoice)}
+                disabled={!selectedVoice || !selectedTrack || isConverting || isAnalyzingVocals || (duetMode && (!duetVoice || analysisCandidates.length === 0))}
                 aria-busy={isConverting}
               >
                 {actionLabel}
