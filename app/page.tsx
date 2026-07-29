@@ -981,6 +981,43 @@ export default function Home() {
                   </div>
                 </div>
 
+                <div className="duet-mode">
+                  <label className="duet-mode-toggle">
+                    <input
+                      type="checkbox"
+                      checked={duetMode}
+                      disabled={isConverting || voices.length < 2}
+                      onChange={(event) => {
+                        cancelActiveConversion();
+                        releaseResult();
+                        setConversion(initialConversion);
+                        setDuetMode(event.target.checked);
+                      }}
+                    />
+                    <span>Duet mode</span>
+                  </label>
+                  {duetMode ? (
+                    <label className="duet-voice-select">
+                      <span>Second voice</span>
+                      <select
+                        value={duetVoiceId ?? ""}
+                        disabled={isConverting}
+                        onChange={(event) => {
+                          cancelActiveConversion();
+                          releaseResult();
+                          setConversion(initialConversion);
+                          setDuetVoiceId(event.target.value);
+                        }}
+                      >
+                        {voices.filter((voice) => voice.voiceId !== selectedVoiceId).map((voice) => (
+                          <option key={voice.voiceId} value={voice.voiceId}>{voice.name}</option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : null}
+                  {duetMode ? <p>Beam analyzes the source, assigns two vocal parts, and mixes both selected voices.</p> : null}
+                </div>
+
                 {isLoadingVoices ? (
                   <div className="voice-loading" role="status">
                     Loading voices...
@@ -1035,42 +1072,6 @@ export default function Home() {
                     })}
                   </div>
                 )}
-                <div className="duet-mode">
-                  <label className="duet-mode-toggle">
-                    <input
-                      type="checkbox"
-                      checked={duetMode}
-                      disabled={isConverting || !selectedTrack || voices.length < 2}
-                      onChange={(event) => {
-                        cancelActiveConversion();
-                        releaseResult();
-                        setConversion(initialConversion);
-                        setDuetMode(event.target.checked);
-                      }}
-                    />
-                    <span>Duet mode</span>
-                  </label>
-                  {duetMode ? (
-                    <label className="duet-voice-select">
-                      <span>Second voice</span>
-                      <select
-                        value={duetVoiceId ?? ""}
-                        disabled={isConverting}
-                        onChange={(event) => {
-                          cancelActiveConversion();
-                          releaseResult();
-                          setConversion(initialConversion);
-                          setDuetVoiceId(event.target.value);
-                        }}
-                      >
-                        {voices.filter((voice) => voice.voiceId !== selectedVoiceId).map((voice) => (
-                          <option key={voice.voiceId} value={voice.voiceId}>{voice.name}</option>
-                        ))}
-                      </select>
-                    </label>
-                  ) : null}
-                  {duetMode ? <p>Beam analyzes the source, assigns two vocal parts, and mixes both selected voices.</p> : null}
-                </div>
               </div>
             </section>
           </div>
