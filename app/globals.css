@@ -983,6 +983,57 @@ a:focus-visible {
   font-size: 0.7rem;
 }
 
+.duet-mode {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px dashed rgba(28, 23, 51, 0.18);
+}
+
+.duet-mode-toggle,
+.duet-voice-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #1c1733;
+  font-size: 0.76rem;
+  font-weight: 950;
+  text-transform: uppercase;
+}
+
+.duet-mode-toggle {
+  cursor: pointer;
+}
+
+.duet-mode-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #ff4f9a;
+}
+
+.duet-voice-select select {
+  min-height: 34px;
+  max-width: 150px;
+  padding: 0 28px 0 9px;
+  border: 2px solid #1c1733;
+  border-radius: 8px;
+  background: #fff8ef;
+  color: #1c1733;
+  font-size: 0.78rem;
+  font-weight: 850;
+  text-transform: none;
+}
+
+.duet-mode p {
+  margin: 0;
+  color: rgba(28, 23, 51, 0.66);
+  font-size: 0.72rem;
+  font-weight: 750;
+  line-height: 1.35;
+}
+
 .preview-band {
   background:
     radial-gradient(circle at 12% 20%, rgba(255, 216, 77, 0.26), transparent 32%),

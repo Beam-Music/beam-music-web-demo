@@ -423,6 +423,12 @@ function beamServicePath(pathname: string): string | null {
   if (pathname === "/api/beam/conversion") {
     return "/ai-convert/voice-conversion";
   }
+  if (pathname === "/api/beam/duet-analysis") {
+    return "/ai-convert/vocal-analysis";
+  }
+  if (pathname === "/api/beam/duet-conversion") {
+    return "/ai-convert/multi-voice-conversion";
+  }
 
   const jobMatch = pathname.match(/^\/api\/beam\/jobs\/([^/]+)$/);
   if (jobMatch) {
@@ -445,7 +451,11 @@ async function proxyBeamRequest(
   const baseUrl = env.BEAM_SVC_URL ?? DEFAULT_BEAM_SVC_URL;
   const upstreamUrl = new URL(servicePath, `${baseUrl.replace(/\/$/, "")}/`);
   const headers = new Headers();
-  const isConversionRequest = servicePath === "/ai-convert/voice-conversion";
+  const isConversionRequest = [
+    "/ai-convert/voice-conversion",
+    "/ai-convert/vocal-analysis",
+    "/ai-convert/multi-voice-conversion",
+  ].includes(servicePath);
 
   if (isConversionRequest) {
     const contentLength = Number(request.headers.get("content-length") ?? 0);

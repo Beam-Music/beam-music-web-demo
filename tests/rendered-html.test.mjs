@@ -322,6 +322,64 @@ test("forwards multipart conversion requests to Beam SVC", async () => {
   );
 });
 
+test("forwards duet analysis and multi-voice conversion requests to Beam SVC", async () => {
+  const requestedUrls = [];
+
+  await withMockBeamFetch(
+    async (input, init) => {
+      requestedUrls.push(String(input));
+      const formData = await new Response(init?.body, {
+        headers: init?.headers,
+      }).formData();
+      assert.ok(formData instanceof FormData);
+      if (String(input).endsWith("/vocal-analysis")) {
+        return Response.json({
+          durationSeconds: 30,
+          candidates: [
+            { trackId: "vocal-a" },
+            { trackId: "vocal-b" },
+          ],
+        });
+      }
+      return new Response(new Uint8Array([1, 2, 3]), {
+        headers: { "content-type": "audio/mpeg" },
+      });
+    },
+    async () => {
+      const worker = await loadWorker();
+      const analysisForm = new FormData();
+      analysisForm.append("source_audio", new Blob(["audio"]), "source.mp3");
+      const analysisResponse = await worker.fetch(
+        new Request("http://localhost/api/beam/duet-analysis", {
+          method: "POST",
+          body: analysisForm,
+        }),
+        runtimeEnv(),
+        runtimeContext(),
+      );
+
+      const conversionForm = new FormData();
+      conversionForm.append("source_audio", new Blob(["audio"]), "source.mp3");
+      conversionForm.append("vocalAssignments", "[]");
+      const conversionResponse = await worker.fetch(
+        new Request("http://localhost/api/beam/duet-conversion", {
+          method: "POST",
+          body: conversionForm,
+        }),
+        runtimeEnv(),
+        runtimeContext(),
+      );
+
+      assert.equal(analysisResponse.status, 200);
+      assert.equal(conversionResponse.status, 200);
+      assert.deepEqual(requestedUrls, [
+        "http://beam-svc.test/ai-convert/vocal-analysis",
+        "http://beam-svc.test/ai-convert/multi-voice-conversion",
+      ]);
+    },
+  );
+});
+
 test("rejects oversized conversion requests before SVC", async () => {
   let upstreamCalled = false;
 
