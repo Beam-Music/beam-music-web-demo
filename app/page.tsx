@@ -170,16 +170,18 @@ function stageLabel(stage?: string | null): string {
   }
 
   if (stage.startsWith("chunk_")) {
+    const chunk = /^chunk_(\d+)_of_(\d+)_/.exec(stage);
+    const prefix = chunk ? `Part ${chunk[1]} of ${chunk[2]} · ` : "";
     if (stage.endsWith("_demucs")) {
-      return "Separating vocals";
+      return `${prefix}Separating vocals`;
     }
     if (stage.endsWith("_rvc")) {
-      return "Shaping the voice";
+      return `${prefix}Shaping the voice`;
     }
     if (stage.endsWith("_remix")) {
-      return "Mixing the preview";
+      return `${prefix}Mixing the preview`;
     }
-    return "Analyzing the melody";
+    return `${prefix}Analyzing the melody`;
   }
 
   const labels: Record<string, string> = {
