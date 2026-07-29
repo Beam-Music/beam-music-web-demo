@@ -280,7 +280,7 @@ export default function Home() {
     .split(" & ")
     .map((name) => name.trim())
     .filter(Boolean) ?? [];
-  const duetMode = analysisCandidates.length >= 2;
+  const duetMode = analysisCandidates.length >= 2 && creditedArtists.length >= 2;
   const vocalALabel = creditedArtists[0] ?? analysisCandidates[0]?.label ?? "Vocal A";
   const vocalBLabel = creditedArtists[1] ?? analysisCandidates[1]?.label ?? "Vocal B";
   const selectedVoiceIndex = selectedVoice
